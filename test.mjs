@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { stripDiacritics, toAsciiDigits, normalizeArabic, tokenize, matchesArabic, wordFrequency } from './index.mjs';
+test('removes vowel marks', () => assert.equal(stripDiacritics('مَرْحَبًا'), 'مرحبا'));
+test('preserves hamza in stripDiacritics', () => assert.equal(stripDiacritics('سُؤَال'), 'سؤال'));
+test('converts both digit sets', () => assert.equal(toAsciiDigits('١٢٣ ۴۵۶ 789'), '123 456 789'));
+test('normalizes alif, tatweel and whitespace', () => assert.equal(normalizeArabic('  إِنَّـهُ  أَمَلٌ  '), 'انه امل'));
+test('normalizes decomposed alif', () => assert.equal(normalizeArabic('ا\u0654مل'), 'امل'));
+test('keeps ta marbuta by default', () => assert.equal(normalizeArabic('مدرسة'), 'مدرسة'));
+test('optional ta marbuta folding', () => assert.equal(normalizeArabic('مدرسة', {foldTaMarbuta:true}), 'مدرسه'));
+test('optional alif maqsura folding', () => {assert.equal(normalizeArabic('هدى'), 'هدي'); assert.equal(normalizeArabic('هدى',{foldAlifMaqsura:false}), 'هدى');});
+test('mixed-language tokens', () => assert.deepEqual(tokenize('مرحبًا، JS ٢٠٢٦!'), ['مرحبا','JS','2026']));
+test('empty tokens', () => assert.deepEqual(tokenize('!'), []));
+test('normalized search', () => assert.equal(matchesArabic('هذا إِختبار', 'اختبار'), true));
+test('word search avoids partial hits', () => assert.equal(matchesArabic('مكتبة', 'كتب', {wholeWord:true}), false));
+test('phrase search', () => assert.equal(matchesArabic('أهلا، وسهلا بكم', 'اهلا وسهلا', {wholeWord:true}), true));
+test('empty search is false', () => assert.equal(matchesArabic('مرحبا', '  '), false));
+test('frequency counts normalized words', () => assert.deepEqual(wordFrequency('أمل امل test TEST'), [{word:'امل',count:2},{word:'test',count:2}]));
